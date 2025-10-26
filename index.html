@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- StAuth10244: I Ifeanyi Bethel Aigbogun, 000904444 certify that this material is my original work. No other person's work has been used without due acknowledgement. I have not made my work available to anyone else. -->
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deck of Cards React App</title>
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- React and ReactDOM (must load before our code) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+
+    <!-- Babel compiler (must load before our JSX script) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+  // StAuth10244: I Ifeanyi Bethel Aigbogun, 000904444 certify that this material is my original work. No other person's work has been used without due acknowledgement. I have not made my work available to anyone else.
+
+  const { useState } = React;
+
+  // helper: generate a full standard 52-card deck
+  function generateFullDeck() {
+    const suits = ["♥", "♦", "♣", "♠"];
+    const values = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+
+    const cards = [];
+    for (let s of suits) {
+      for (let v of values) {
+        cards.push({
+          id: crypto.randomUUID(),
+          suit: s,
+          value: v
+        });
+      }
+    }
+    return cards;
+  }
+
+  // helper: generate ONE random card (for wildcard)
+  function generateRandomCard() {
+    const suits = ["♥", "♦", "♣", "♠"];
+    const values = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+    const s = suits[Math.floor(Math.random() * suits.length)];
+    const v = values[Math.floor(Math.random() * values.length)];
+    return {
+      id: crypto.randomUUID(),
+      suit: s,
+      value: v
+    };
+  }
+
+  // helper: Fisher-Yates shuffle (used for regroup)
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  //
+  // Card component (stateless, gets info via props)
+  //
+  function Card({ value, suit, isPicked, onClick }) {
+    const isRed = suit === "♥" || suit === "♦";
+
+    return (
+      <div
+        className={
+          "single-card" +
+          (isPicked ? " single-card-picked" : "") +
+          (isRed ? " red-card" : "")
+        }
+        onClick={onClick}
+      >
+        <div className="card-corner top-left">
+          <div>{value}</div>
+          <div>{suit}</div>
+        </div>
+        <div className="card-suit-big">{suit}</div>
+        <div className="card-corner bottom-right">
+          <div>{value}</div>
+          <div>{suit}</div>
+        </div>
+      </div>
+    );
+  }
+
+  function App() {
+    // deck = cards not yet dealt
+    const [deck, setDeck] = useState(generateFullDeck);
+    // tableCards = cards currently face-up on the table
+    const [tableCards, setTableCards] = useState([]);
+    // which card (by id) is currently "picked"
+    const [pickedCardId, setPickedCardId] = useState(null);
+
+    // draw one random card from deck into tableCards
+    function handleDrawOne() {
+      if (deck.length === 0) {
+        return;
+      }
+
+      const randIndex = Math.floor(Math.random() * deck.length);
+      const chosenCard = deck[randIndex];
+
+      const newDeck = [...deck];
+      newDeck.splice(randIndex, 1);
+
+      const newTable = [...tableCards, chosenCard];
+
+      setDeck(newDeck);
+      setTableCards(newTable);
+      // if we draw a new card, clear pick (optional)
+      setPickedCardId(null);
+    }
+
+    // logic to handle clicks on cards:
+    // - If no card picked yet, pick clicked card.
+    // - If you click the same picked card again, unpick it.
+    // - If you click a DIFFERENT card while one is picked, swap them.
+    function handleCardClick(cardId) {
+      if (pickedCardId === null) {
+        // nothing picked yet -> pick this one
+        setPickedCardId(cardId);
+        return;
+      }
+
+      if (pickedCardId === cardId) {
+        // clicking the picked card again -> unpick
+        setPickedCardId(null);
+        return;
+      }
+
+      // if we are here:
+      // pickedCardId is some other card
+      // cardId is newly clicked
+      // => swap those 2 cards in tableCards
+
+      const idxA = tableCards.findIndex(c => c.id === pickedCardId);
+      const idxB = tableCards.findIndex(c => c.id === cardId);
+
+      if (idxA !== -1 && idxB !== -1) {
+        const newTable = [...tableCards];
+        const temp = newTable[idxA];
+        newTable[idxA] = newTable[idxB];
+        newTable[idxB] = temp;
+        setTableCards(newTable);
+      }
+
+      // after swap, clear pick
+      setPickedCardId(null);
+    }
+
+    // Deal N cards:
+    // 1. return all current tableCards to the deck
+    // 2. shuffle deck
+    // 3. take N cards from top into tableCards
+    function dealN(n) {
+      // put tableCards back into deck
+      const mergedDeck = [...deck, ...tableCards];
+
+      if (mergedDeck.length < n) {
+        // not enough cards to deal n
+        // we'll just deal whatever we can
+      }
+
+      // shuffle mergedDeck
+      const shuffled = shuffleArray(mergedDeck);
+
+      // take first n as new table
+      const newTable = shuffled.slice(0, n);
+      // rest stay in deck
+      const remainingDeck = shuffled.slice(n);
+
+      setDeck(remainingDeck);
+      setTableCards(newTable);
+      setPickedCardId(null);
+    }
+
+    function deal5() {
+      dealN(5);
+    }
+
+    function deal7() {
+      dealN(7);
+    }
+
+    // Reset:
+    // return all tableCards to deck, no cards showing
+    function resetAll() {
+      const merged = [...deck, ...tableCards];
+      setDeck(merged);
+      setTableCards([]);
+      setPickedCardId(null);
+    }
+
+    // Toss:
+    // remove the picked card completely (NOT returned to deck)
+    // if nothing picked, do nothing
+    function tossPicked() {
+      if (!pickedCardId) return;
+
+      // remove from tableCards
+      const newTable = tableCards.filter(card => card.id !== pickedCardId);
+      setTableCards(newTable);
+
+      // do NOT put it back in deck
+      setPickedCardId(null);
+    }
+
+    // Wildcard:
+    // create brand new random card (can duplicate) and add to tableCards
+    function wildcard() {
+      const newCard = generateRandomCard();
+      setTableCards([...tableCards, newCard]);
+      setPickedCardId(null);
+    }
+
+    // Regroup:
+    // reorder tableCards randomly
+    function regroup() {
+      setTableCards(shuffleArray(tableCards));
+      setPickedCardId(null);
+    }
+
+    // Are we out of cards in deck?
+    const deckEmpty = deck.length === 0;
+
+    return (
+      <div className="app-wrapper">
+        <h1 className="app-title">Deck of Cards</h1>
+
+        {/* control buttons row */}
+        <div className="controls-row">
+          <button onClick={deal5}>Deal 5</button>
+          <button onClick={deal7}>Deal 7</button>
+          <button onClick={resetAll}>Reset</button>
+          <button onClick={tossPicked}>Toss</button>
+          <button onClick={wildcard}>Wildcard</button>
+          <button onClick={regroup}>Regroup</button>
+        </div>
+
+        {/* deck display area */}
+        <div className="deck-area">
+          {deckEmpty ? (
+            <div className="deck-rectangle deck-empty">
+              <span className="deck-label">no cards remaining</span>
+            </div>
+          ) : (
+            <div className="deck-rectangle" onClick={handleDrawOne}>
+              <span className="deck-label">Deck (click me)</span>
+            </div>
+          )}
+        </div>
+
+        {/* dealt cards list area */}
+        <div className="cards-area">
+          {tableCards.length === 0 ? (
+            <p className="placeholder-msg">No cards dealt yet.</p>
+          ) : (
+            <div className="cards-flex">
+              {tableCards.map((card) => (
+                <Card
+                  key={card.id}
+                  value={card.value}
+                  suit={card.suit}
+                  isPicked={pickedCardId === card.id}
+                  onClick={() => handleCardClick(card.id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Mount React
+  const rootElement = document.getElementById("root");
+  const root = ReactDOM.createRoot(rootElement);
+  root.render(<App />);
+</script>
+
+  </body>
+</html>
