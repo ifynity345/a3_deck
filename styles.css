@@ -98,3 +98,10 @@ body {
   font-style: italic;
   margin-top: 4rem;
 }
+
+.single-card-picked {
+  outline: 3px solid #4da3ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 12px rgba(77, 163, 255, 0.8),
+              0 6px 16px rgba(0, 0, 0, 0.8);
+}
